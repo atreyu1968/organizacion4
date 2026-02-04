@@ -1,0 +1,351 @@
+<!DOCTYPE html><html lang="es"><head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Interactivo</title>
+    <style>
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; 
+            background-color: #f0f2f5; 
+            color: #333; 
+            margin: 0; 
+            padding: 70px 20px 70px 20px; 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+        }
+        #top-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            background-color: #0d47a1; 
+            color: white;
+            text-align: center;
+            font-size: 1.1em;
+            font-weight: bold;
+            padding: 15px 0;
+            z-index: 1000;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+        #quiz-container, #review-container { 
+            width: 100%; 
+            max-width: 700px; 
+            margin: 0 auto; 
+        }
+        h1 { color: #0d47a1; text-align: center; margin-bottom: 20px; }
+        #question-card { background-color: #ffffff; border-radius: 15px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1); padding: 30px 35px; min-height: 300px; display: flex; flex-direction: column; transition: opacity 0.4s ease-in-out; }
+        #question-card.fade-out { opacity: 0; }
+        .question-text { font-size: 1.2em; font-weight: 600; margin-bottom: 20px; color: #0d47a1; }
+        .options-container { flex-grow: 1; }
+        .options-container label { display: block; background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 8px; padding: 12px 15px; margin-bottom: 12px; cursor: pointer; transition: all 0.2s ease; }
+        .options-container label:hover { background-color: #e9ecef; border-color: #adb5bd; }
+        .options-container label.selected { background-color: #e2eafc; border-color: #1a73e8; }
+        .options-container input[type="radio"] { display: none; }
+        .navigation-controls { display: flex; justify-content: space-between; align-items: center; margin-top: 25px; padding: 0 10px; }
+        .progress-indicator { font-size: 1em; font-weight: 500; color: #555; }
+        .nav-btn { padding: 10px 25px; font-size: 1em; font-weight: bold; color: #fff; background-color: #1a73e8; border: none; border-radius: 8px; cursor: pointer; transition: background-color 0.3s, transform 0.2s; }
+        .nav-btn:hover { background-color: #155ab6; transform: scale(1.05); }
+        .nav-btn:disabled { background-color: #a0a0a0; cursor: not-allowed; transform: scale(1); }
+        #submit-btn { background-color: #28a745; }
+        #submit-btn:hover { background-color: #218838; }
+        #review-container h2 { text-align: center; color: #0d47a1; }
+        .review-block { background-color: #fff; border-radius: 12px; padding: 20px 25px; margin-bottom: 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+        .review-block .options-container label { cursor: default; }
+        .options-container label.correct { background-color: #d1e7dd !important; border-color: #0f5132 !important; font-weight: bold; color: #0f5132; }
+        .options-container label.incorrect { background-color: #f8d7da !important; border-color: #842029 !important; color: #842029; }
+        .rationale { display: none; margin-top: 8px; font-size: 0.9em; border-left: 3px solid #ced4da; padding-left: 10px; }
+        label.correct .rationale, label.incorrect .rationale { border-color: inherit; }
+        #results-container { text-align: center; padding: 25px; margin-bottom: 25px; font-size: 1.6em; font-weight: bold; border-radius: 15px; }
+        #results-container.pass { background-color: #d1e7dd; color: #0f5132; }
+        #results-container.fail { background-color: #f8d7da; color: #842029; }
+        footer {
+            width: 100%;
+            padding: 10px 0; 
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 0.9em;
+            color: #777;
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            background-color: #ffffff; 
+            border-top: 1px solid #dee2e6; 
+            z-index: 1000;
+        }
+        footer img {
+            width: 35px; 
+            margin-right: 10px; 
+        }
+    </style></head><body>
+
+    <div id="top-bar">
+        Organización de Eventos Corporativos (RA 4)
+    </div>
+
+    <div id="quiz-container">
+        <h1>Test Interactivo</h1>
+        <div id="question-card"></div>
+        <div class="navigation-controls">
+            <button id="prev-btn" class="nav-btn">Anterior</button>
+            <span id="progress-indicator" class="progress-indicator"></span>
+            <button id="next-btn" class="nav-btn">Siguiente</button>
+            <button id="submit-btn" class="nav-btn" style="display: none;">Comprobar Respuestas</button>
+        </div>
+    </div>
+    
+    <div id="review-container" style="display:none;">
+        <div id="results-container"></div>
+        <h2>Revisión de Respuestas</h2>
+        <div id="review-content"></div>
+    </div>
+
+    <script>
+        const allQuestions = [
+            { "question": "¿Cómo se considera a los eventos en el entorno empresarial actual?", "answerOptions": [{ "text": "Herramientas de Marketing Relacional y Comunicación Corporativa.", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "Actos aislados de celebración.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Reuniones informales para empleados.", "rationale": "Respuesta incorrecta.", "isCorrect": false }] },
+            { "question": "¿Qué rol asume frecuentemente el Asistente a la Dirección en la actualidad?", "answerOptions": [{ "text": "Director Financiero.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Responsable de Recursos Humanos.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Event Manager.", "rationale": "Respuesta correcta.", "isCorrect": true }] },
+            { "question": "¿Cuál es una competencia transversal necesaria para la organización de eventos mencionada en el texto?", "answerOptions": [{ "text": "Programación informática.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Diseño gráfico avanzado.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Gestión del estrés.", "rationale": "Respuesta correcta.", "isCorrect": true }] },
+            { "question": "¿Por qué es importante la competencia de \"Negociación\"?", "answerOptions": [{ "text": "Para obtener mejores precios con proveedores sin sacrificar calidad.", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "Para convencer a los asistentes de que vengan.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Para decidir quién se sienta en la mesa presidencial.", "rationale": "Respuesta incorrecta.", "isCorrect": false }] },
+            { "question": "¿Qué consecuencia puede tener un nombre mal escrito en una tarjeta según el texto?", "answerOptions": [{ "text": "Es un error menor sin importancia.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Solo afecta al catering.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Puede arruinar la reputación del evento.", "rationale": "Respuesta correcta.", "isCorrect": true }] },
+            { "question": "¿Qué buscan los eventos internos o de Endomarketing?", "answerOptions": [{ "text": "Fidelizar al \"cliente interno\" (empleado).", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "Impacto en el mercado global.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Vender productos a nuevos clientes.", "rationale": "Respuesta incorrecta.", "isCorrect": false }] },
+            { "question": "¿Cuál de los siguientes es un ejemplo de evento interno?", "answerOptions": [{ "text": "Rueda de Prensa.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Feria Internacional.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Family Day.", "rationale": "Respuesta correcta.", "isCorrect": true }] },
+            { "question": "¿Cuál es el objetivo principal de los eventos externos?", "answerOptions": [{ "text": "Buscar impacto en el mercado o la sociedad.", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "Formar a los empleados.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Celebrar el aniversario de un empleado.", "rationale": "Respuesta incorrecta.", "isCorrect": false }] },
+            { "question": "¿Cuál de los siguientes es un ejemplo de evento externo?", "answerOptions": [{ "text": "Junta de Accionistas.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Convención de ventas interna.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Roadshow.", "rationale": "Respuesta correcta.", "isCorrect": true }] },
+            { "question": "Las \"Formaciones Outdoor\" se clasifican como:", "answerOptions": [{ "text": "Eventos Externos.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Eventos Internos.", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "Eventos Híbridos.", "rationale": "Respuesta incorrecta.", "isCorrect": false }] },
+            { "question": "Una \"Gala de Premios\" es típicamente un evento:", "answerOptions": [{ "text": "Externo.", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "Interno.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Privado.", "rationale": "Respuesta incorrecta.", "isCorrect": false }] },
+            { "question": "¿Qué caracteriza a los Eventos Híbridos?", "answerOptions": [{ "text": "Son 100% online.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "No requieren tecnología.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Combinan audiencia presencial reducida con audiencia virtual masiva.", "rationale": "Respuesta correcta.", "isCorrect": true }] },
+            { "question": "¿Cuál es el principal reto de un evento híbrido?", "answerOptions": [{ "text": "Dinamizar a dos audiencias a la vez (presencial y virtual).", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "Encontrar una sede física.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "El coste del catering.", "rationale": "Respuesta incorrecta.", "isCorrect": false }] },
+            { "question": "¿Qué requieren los Eventos Virtuales para no aburrir a la audiencia?", "answerOptions": [{ "text": "Una realización audiovisual televisiva.", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "Pausas muy largas.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Solo una cámara fija.", "rationale": "Respuesta incorrecta.", "isCorrect": false }] },
+            { "question": "¿Qué plataformas se mencionan para eventos virtuales?", "answerOptions": [{ "text": "WhatsApp y Telegram.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Correo electrónico masivo.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Zoom, Teams y plataformas 3D.", "rationale": "Respuesta correcta.", "isCorrect": true }] },
+            { "question": "¿Qué porcentaje del éxito reside en la fase de planificación según el texto?", "answerOptions": [{ "text": "El 80%.", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "El 50%.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "El 20%.", "rationale": "Respuesta incorrecta.", "isCorrect": false }] },
+            { "question": "Completa la frase: \"Lo que no se planifica, se improvisa; y lo que se improvisa...\"", "answerOptions": [{ "text": "\"...suele salir bien\".", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "\"...suele salir mal\".", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "\"...es más creativo\".", "rationale": "Respuesta incorrecta.", "isCorrect": false }] },
+            { "question": "¿Qué documento es la base de trabajo en la planificación?", "answerOptions": [{ "text": "La factura proforma.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "El Briefing.", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "El menú del catering.", "rationale": "Respuesta incorrecta.", "isCorrect": false }] },
+            { "question": "En las 5 W, ¿a qué corresponde \"Why\"?", "answerOptions": [{ "text": "A la fecha.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Al presupuesto.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Al objetivo (KPIs).", "rationale": "Respuesta correcta.", "isCorrect": true }] },
+            { "question": "En las 5 W, ¿a qué corresponde \"Who\"?", "answerOptions": [{ "text": "Al Target o público objetivo.", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "Al ponente principal.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Al organizador.", "rationale": "Respuesta incorrecta.", "isCorrect": false }] },
+            { "question": "¿Qué se debe definir en el \"What\"?", "answerOptions": [{ "text": "La sede.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "El precio de la entrada.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "La temática y tono del contenido.", "rationale": "Respuesta correcta.", "isCorrect": true }] },
+            { "question": "Al definir el \"When\" (fecha), ¿qué es el 'critical path'?", "answerOptions": [{ "text": "Verificar festivos, eventos de la competencia y climatología.", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "La ruta para llegar al evento.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "El horario del montaje.", "rationale": "Respuesta incorrecta.", "isCorrect": false }] },
+            { "question": "¿Qué significa \"Venue\" en la planificación?", "answerOptions": [{ "text": "El menú.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "El vestuario.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "La sede o lugar de celebración.", "rationale": "Respuesta correcta.", "isCorrect": true }] },
+            { "question": "¿Qué incluye el apartado de \"Ingresos\" en el presupuesto?", "answerOptions": [{ "text": "Catering y merchandising.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Patrocinios, venta de entradas o asignación de empresa.", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "Alquiler de sala y web.", "rationale": "Respuesta incorrecta.", "isCorrect": false }] },
+            { "question": "El alquiler de la sala se considera un:", "answerOptions": [{ "text": "Gasto Fijo.", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "Gasto Variable.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Gasto Imprevisto.", "rationale": "Respuesta incorrecta.", "isCorrect": false }] },
+            { "question": "El catering se considera generalmente un:", "answerOptions": [{ "text": "Ingreso.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Gasto Fijo.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Gasto Variable (coste por asistente).", "rationale": "Respuesta correcta.", "isCorrect": true }] },
+            { "question": "¿Qué porcentaje del presupuesto total se debe reservar obligatoriamente para imprevistos?", "answerOptions": [{ "text": "50%.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "1-2%.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "10-15%.", "rationale": "Respuesta correcta.", "isCorrect": true }] },
+            { "question": "¿Qué aspecto fiscal es importante vigilar en el presupuesto?", "answerOptions": [{ "text": "El IVA deducible y no deducible.", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "El IRPF de los asistentes.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Las tasas aeroportuarias.", "rationale": "Respuesta incorrecta.", "isCorrect": false }] },
+            { "question": "¿Qué es un \"Save the Date\"?", "answerOptions": [{ "text": "La invitación definitiva.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Un recordatorio 24h antes.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Un aviso enviado 2-3 meses antes solo con fecha y lugar.", "rationale": "Respuesta correcta.", "isCorrect": true }] },
+            { "question": "¿Con cuánta antelación se suele enviar la Invitación Formal?", "answerOptions": [{ "text": "1 mes antes.", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "6 meses antes.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "2 días antes.", "rationale": "Respuesta incorrecta.", "isCorrect": false }] },
+            { "question": "¿Qué debe incluir la Invitación Formal?", "answerOptions": [{ "text": "El menú detallado con ingredientes.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Solo el logo de la empresa.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Agenda, dress code y forma de confirmar (RSVP).", "rationale": "Respuesta correcta.", "isCorrect": true }] },
+            { "question": "¿Cuándo se envía el recordatorio final con el código QR?", "answerOptions": [{ "text": "1 mes antes.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "1 semana antes o 24h antes.", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "Durante el evento.", "rationale": "Respuesta incorrecta.", "isCorrect": false }] },
+            { "question": "¿Qué son los \"No-Shows\"?", "answerOptions": [{ "text": "Personas que confirman y no aparecen.", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "Personas que no confirman asistencia.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Invitados VIP.", "rationale": "Respuesta incorrecta.", "isCorrect": false }] },
+            { "question": "¿Qué porcentaje de \"No-Shows\" se suele calcular?", "answerOptions": [{ "text": "10-15%.", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "0%.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "40-50%.", "rationale": "Respuesta incorrecta.", "isCorrect": false }] },
+            { "question": "¿Qué seguro es obligatorio para cubrir daños a terceros?", "answerOptions": [{ "text": "Seguro de vida.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Seguro de cancelación por lluvia.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Seguro de Responsabilidad Civil (RC).", "rationale": "Respuesta correcta.", "isCorrect": true }] },
+            { "question": "¿Qué normativa regula la gestión de los datos personales de los asistentes?", "answerOptions": [{ "text": "L.O.P.D.", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "R.E.G.L.A.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "I.S.O. 9001.", "rationale": "Respuesta incorrecta.", "isCorrect": false }] },
+            { "question": "Si se ocupa la vía pública para un evento, ¿qué se necesita?", "answerOptions": [{ "text": "Permiso del portero del edificio.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Licencias municipales.", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "Nada, la calle es de todos.", "rationale": "Respuesta incorrecta.", "isCorrect": false }] },
+            { "question": "¿Cuándo se suele realizar el montaje del evento?", "answerOptions": [{ "text": "El día previo.", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "El mismo día una hora antes.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Una semana después.", "rationale": "Respuesta incorrecta.", "isCorrect": false }] },
+            { "question": "¿Qué es el \"Rider Técnico\"?", "answerOptions": [{ "text": "El conductor del evento.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "La lista de invitados VIP.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "El listado de necesidades de sonido, luz y escenario.", "rationale": "Respuesta correcta.", "isCorrect": true }] },
+            { "question": "¿Qué debe verificar el asistente respecto a la pantalla de proyección?", "answerOptions": [{ "text": "Que sea de marca Samsung.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Que esté limpia.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Si el formato de la presentación (4:3 o 16:9) coincide con ella.", "rationale": "Respuesta correcta.", "isCorrect": true }] },
+            { "question": "¿Qué es recomendable tener de repuesto para los micrófonos?", "answerOptions": [{ "text": "Pilas.", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "Cables extra largos.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Otro ponente.", "rationale": "Respuesta incorrecta.", "isCorrect": false }] },
+            { "question": "¿Qué establece la \"Precedencia\"?", "answerOptions": [{ "text": "El horario de salida.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "El orden de importancia de los asistentes.", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "El menú de la cena.", "rationale": "Respuesta incorrecta.", "isCorrect": false }] },
+            { "question": "¿Qué norma rige la precedencia en actos oficiales en España?", "answerOptions": [{ "text": "El Estatuto de los Trabajadores.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "La Constitución.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "El RD 2099/83.", "rationale": "Respuesta correcta.", "isCorrect": true }] },
+            { "question": "En una empresa privada, ¿qué define la precedencia habitualmente?", "answerOptions": [{ "text": "El Organigrama.", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "La edad de los empleados.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "El orden alfabético.", "rationale": "Respuesta incorrecta.", "isCorrect": false }] },
+            { "question": "Según la Ley de la Derecha, ¿dónde se sitúa el puesto de honor (2)?", "answerOptions": [{ "text": "A la izquierda del anfitrión.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Enfrente del anfitrión.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "A la derecha del anfitrión (1).", "rationale": "Respuesta correcta.", "isCorrect": true }] },
+            { "question": "En una presidencia de mesa impar (5 personas), el orden es:", "answerOptions": [{ "text": "5-4-3-2-1.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "3-1-2 (siendo 1 el centro).", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "1-2-3-4-5.", "rationale": "Respuesta incorrecta.", "isCorrect": false }] },
+            { "question": "En una presidencia de mesa par (4 personas), el orden es:", "answerOptions": [{ "text": "1-2-3-4.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "2-1-3-4.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "4-2-1-3 (desde el centro hacia fuera).", "rationale": "Respuesta correcta.", "isCorrect": true }] },
+            { "question": "Si hay bandera nacional (España), ¿dónde se coloca?", "answerOptions": [{ "text": "En el lugar de honor (centro o derecha de la presidencia).", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "En un extremo alejado.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Detrás del público.", "rationale": "Respuesta incorrecta.", "isCorrect": false }] },
+            { "question": "¿Cuál es el orden habitual de banderas oficiales?", "answerOptions": [{ "text": "Ciudad > Comunidad > España.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Empresa > España > Ciudad.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "España > Comunidad Autónoma > Ciudad.", "rationale": "Respuesta correcta.", "isCorrect": true }] },
+            { "question": "¿Es correcto poner la bandera de la empresa al mismo nivel que las oficiales en actos públicos?", "answerOptions": [{ "text": "Sí, siempre.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "No, nunca.", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "Solo si paga el evento.", "rationale": "Respuesta incorrecta.", "isCorrect": false }] },
+            { "question": "¿Qué debe conocer el Asistente sobre el Plan de Emergencia?", "answerOptions": [{ "text": "El teléfono del arquitecto del edificio.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Salidas de evacuación, extintores y punto de encuentro.", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "Cómo apagar un fuego él mismo.", "rationale": "Respuesta incorrecta.", "isCorrect": false }] },
+            { "question": "¿Qué incluye la Accesibilidad Universal en eventos?", "answerOptions": [{ "text": "Rampas, intérpretes de signos y menús adaptados (alergias).", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "Entradas gratis para todos.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Transporte privado para todos.", "rationale": "Respuesta incorrecta.", "isCorrect": false }] },
+            { "question": "¿Para qué sirve el montaje tipo \"Teatro\"?", "answerOptions": [{ "text": "Para tomar notas cómodamente.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Para debates en grupo.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Para máxima capacidad y atención unidireccional.", "rationale": "Respuesta correcta.", "isCorrect": true }] },
+            { "question": "¿Cuál es la característica del montaje tipo \"Escuela\"?", "answerOptions": [{ "text": "Son mesas redondas.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Tiene mesas para tomar notas.", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "Son solo sillas en filas.", "rationale": "Respuesta incorrecta.", "isCorrect": false }] },
+            { "question": "¿Qué permite el montaje tipo \"Cabaret\"?", "answerOptions": [{ "text": "Mesas redondas para combinar trabajo y café.", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "Ver un espectáculo de baile.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Negociación cara a cara.", "rationale": "Respuesta incorrecta.", "isCorrect": false }] },
+            { "question": "¿Para qué es ideal el montaje \"Imperial\" o en \"U\"?", "answerOptions": [{ "text": "Para conciertos.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Para grandes conferencias.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Para consejos y negociación.", "rationale": "Respuesta correcta.", "isCorrect": true }] },
+            { "question": "¿Qué tarea forma parte del cierre administrativo?", "answerOptions": [{ "text": "Enviar las invitaciones.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Devolución de fianzas y revisión de facturas.", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "Contratar a los camareros.", "rationale": "Respuesta incorrecta.", "isCorrect": false }] },
+            { "question": "¿A quién se deben enviar cartas de agradecimiento personalizadas?", "answerOptions": [{ "text": "A VIPs y patrocinadores.", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "A todos los asistentes.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "A los proveedores que fallaron.", "rationale": "Respuesta incorrecta.", "isCorrect": false }] },
+            { "question": "¿Qué significa ROI?", "answerOptions": [{ "text": "Return on Investment (Retorno de la Inversión).", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "Return on Internet.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Return on Invitation.", "rationale": "Respuesta incorrecta.", "isCorrect": false }] },
+            { "question": "¿Cómo se calcula el ROI?", "answerOptions": [{ "text": "(Ingresos / Gastos).", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Beneficio x Coste.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "(Beneficio - Coste) / Coste x 100.", "rationale": "Respuesta correcta.", "isCorrect": true }] },
+            { "question": "¿Qué mide el ROO?", "answerOptions": [{ "text": "El dinero ganado en efectivo.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Return on Objectives (Medición cualitativa).", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "El número de sillas vacías.", "rationale": "Respuesta incorrecta.", "isCorrect": false }] },
+            { "question": "El NPS (Net Promoter Score) se obtiene a través de:", "answerOptions": [{ "text": "El conteo de entradas vendidas.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "El presupuesto.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Encuestas de satisfacción.", "rationale": "Respuesta correcta.", "isCorrect": true }] },
+            { "question": "¿Qué es el \"Clipping de prensa\"?", "answerOptions": [{ "text": "La valoración económica de las noticias publicadas sobre el evento.", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "Recortar fotos del evento.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Un tipo de montaje de sala.", "rationale": "Respuesta incorrecta.", "isCorrect": false }] },
+            { "question": "El \"Engagement\" en RRSS se mide por:", "answerOptions": [{ "text": "Likes, compartidos y uso del hashtag oficial.", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "El número de empleados de la empresa.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "La velocidad del wifi.", "rationale": "Respuesta incorrecta.", "isCorrect": false }] },
+            { "question": "¿Qué implica el concepto \"Papel Cero\"?", "answerOptions": [{ "text": "No usar servilletas.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "No tener contratos firmados.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Usar Apps y códigos QR en lugar de programas impresos.", "rationale": "Respuesta correcta.", "isCorrect": true }] },
+            { "question": "¿Qué caracteriza al \"Catering Km 0\"?", "answerOptions": [{ "text": "Uso de proveedores locales para reducir la huella de carbono.", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "Que la comida viaja 0 km.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Que es comida rápida.", "rationale": "Respuesta incorrecta.", "isCorrect": false }] },
+            { "question": "Para evitar plásticos de un solo uso, se recomienda:", "answerOptions": [{ "text": "Usar vasos de papel plastificado.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Usar botellas de cristal y cubiertos de metal o bambú.", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "Que cada uno traiga su vaso.", "rationale": "Respuesta incorrecta.", "isCorrect": false }] },
+            { "question": "¿Qué es una sede con certificación LEED?", "answerOptions": [{ "text": "Una sede eficiente energéticamente y sostenible.", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "Una sede con luces LED.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Una sede muy barata.", "rationale": "Respuesta incorrecta.", "isCorrect": false }] },
+            { "question": "¿Qué se puede hacer con el excedente de comida como legado social?", "answerOptions": [{ "text": "Repartirlo entre los organizadores.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Donarlo a comedores sociales (con garantías sanitarias).", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "Tirarlo a la basura orgánica.", "rationale": "Respuesta incorrecta.", "isCorrect": false }] },
+            { "question": "¿A qué se refiere el término \"Día D\" en el contexto de las competencias del Event Manager?", "answerOptions": [{ "text": "Al día de la celebración del evento, donde la gestión del estrés es clave.", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "Al día en que se aprueba el presupuesto.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Al día de cierre de facturación.", "rationale": "Respuesta incorrecta.", "isCorrect": false }] },
+            { "question": "¿Cuál de los siguientes es un ejemplo de evento externo diseñado para impactar en el mercado?", "answerOptions": [{ "text": "Family Day.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Roadshow.", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "Convención de ventas interna.", "rationale": "Respuesta incorrecta.", "isCorrect": false }] },
+            { "question": "Dentro del presupuesto, las subvenciones recibidas para un evento se clasifican como:", "answerOptions": [{ "text": "Gastos Fijos.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Ingresos.", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "Gastos Variables.", "rationale": "Respuesta incorrecta.", "isCorrect": false }] },
+            { "question": "En el orden de banderas (vexilología), ¿cuál es el orden correcto después de la bandera de España?", "answerOptions": [{ "text": "Ciudad > Comunidad Autónoma.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Empresa > Ciudad.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Comunidad Autónoma > Ciudad.", "rationale": "Respuesta correcta.", "isCorrect": true }] },
+            { "question": "El ROI es una métrica financiera, pero ¿en qué situación es especialmente difícil de medir con exactitud?", "answerOptions": [{ "text": "Cuando se venden entradas.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Cuando el evento tiene pérdidas económicas.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Cuando el objetivo principal del evento es la imagen o notoriedad.", "rationale": "Respuesta correcta.", "isCorrect": true }] },
+            { "question": "¿Cuál es la diferencia entre Sitting y Seating?", "answerOptions": [{ "text": "Son sinónimos.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Seating es distribución por mesas; Sitting es el asiento exacto.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Sitting es distribución por mesas; Seating es el asiento exacto.", "rationale": "Respuesta correcta.", "isCorrect": true }] },
+            { "question": "¿Qué es la \"Escaleta\"?", "answerOptions": [{ "text": "El guion minuto a minuto del evento (Timing).", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "Una escalera pequeña para el escenario.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "La lista de precios.", "rationale": "Respuesta incorrecta.", "isCorrect": false }] },
+            { "question": "\"Black Tie\" es un tipo de:", "answerOptions": [{ "text": "Cóctel.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Decoración.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Dress Code (Etiqueta).", "rationale": "Respuesta correcta.", "isCorrect": true }] },
+            { "question": "¿Qué es el \"Coffee Break\"?", "answerOptions": [{ "text": "Cuando se rompe la cafetera.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "El final del evento.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Una pausa de 15-30 min clave para el networking.", "rationale": "Respuesta correcta.", "isCorrect": true }] },
+            { "question": "El \"Streaming\" consiste en:", "answerOptions": [{ "text": "Retransmisión en directo por internet.", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "Grabar el evento para verlo luego.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Proyectar un vídeo en la sala.", "rationale": "Respuesta incorrecta.", "isCorrect": false }] },
+            { "question": "\"Endomarketing\" se refiere a:", "answerOptions": [{ "text": "Marketing hacia fuera.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Marketing digital.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Marketing hacia dentro (empleados).", "rationale": "Respuesta correcta.", "isCorrect": true }] },
+            { "question": "Un \"Roadshow\" es un evento que:", "answerOptions": [{ "text": "Se hace en la carretera.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Muestra coches.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Es itinerante (se mueve por diferentes lugares).", "rationale": "Respuesta correcta.", "isCorrect": true }] },
+            { "question": "¿Qué significa RSVP en una invitación?", "answerOptions": [{ "text": "Reserva Solo VIP.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Responda Por Favor (confirmación de asistencia).", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "Ropa Sencilla Vestir Para evento.", "rationale": "Respuesta incorrecta.", "isCorrect": false }] },
+            { "question": "La Vexilología es la ciencia que estudia:", "answerOptions": [{ "text": "Las banderas.", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "Los vinos.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Los himnos.", "rationale": "Respuesta incorrecta.", "isCorrect": false }] },
+            { "question": "¿Qué tipo de mesa facilita que todos los asistentes se vean las caras?", "answerOptions": [{ "text": "Mesa Escuela.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Mesa Teatro.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Mesa Imperial o en \"O\".", "rationale": "Respuesta correcta.", "isCorrect": true }] },
+            { "question": "¿Qué es un evento \"Outdoor\"?", "answerOptions": [{ "text": "Un evento dentro de la oficina.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Un evento online.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Un evento realizado al aire libre.", "rationale": "Respuesta correcta.", "isCorrect": true }] },
+            { "question": "¿Qué implica la gestión del estrés en el \"Día D\"?", "answerOptions": [{ "text": "Capacidad para tomar decisiones bajo presión.", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "Tomar tranquilizantes.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Delegar todo y no ir.", "rationale": "Respuesta incorrecta.", "isCorrect": false }] },
+            { "question": "¿Qué es un coste hundido en relación a los \"No-Shows\"?", "answerOptions": [{ "text": "Un coste que se puede recuperar.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Un descuento del catering.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "El dinero pagado por el cubierto de quien no asistió (pérdida).", "rationale": "Respuesta correcta.", "isCorrect": true }] },
+            { "question": "¿Para qué sirve el código QR en el recordatorio?", "answerOptions": [{ "text": "Para agilizar el control de acceso.", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "Para decorar la invitación.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Para pagar la entrada.", "rationale": "Respuesta incorrecta.", "isCorrect": false }] },
+            { "question": "¿Qué significa que un evento sea una herramienta de \"Comunicación Corporativa\"?", "answerOptions": [{ "text": "Que sirve para hablar por teléfono.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Que transmite los valores y mensajes de la empresa.", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "Que es solo para periodistas.", "rationale": "Respuesta incorrecta.", "isCorrect": false }] },
+            { "question": "En un evento híbrido, ¿qué audiencia es más difícil de mantener atenta?", "answerOptions": [{ "text": "La presencial.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Ambas por igual.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "La virtual.", "rationale": "Respuesta correcta.", "isCorrect": true }] },
+            { "question": "¿Qué es el \"Merchandising\" en un evento?", "answerOptions": [{ "text": "La venta de entradas.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "La decoración floral.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Los regalos corporativos para los asistentes.", "rationale": "Respuesta correcta.", "isCorrect": true }] },
+            { "question": "¿Qué se debe evitar en un \"Catering Km 0\"?", "answerOptions": [{ "text": "Productos frescos.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Productos importados con alta huella de carbono.", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "Cocineros locales.", "rationale": "Respuesta incorrecta.", "isCorrect": false }] },
+            { "question": "¿Cuál es la función del \"Save the Date\" respecto a las agendas?", "answerOptions": [{ "text": "Bloquear la fecha para que no agenden otra cosa.", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "Llenarlas de publicidad.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Confirmar el menú.", "rationale": "Respuesta incorrecta.", "isCorrect": false }] },
+            { "question": "¿Por qué se debe consultar la climatología en el \"Critical Path\"?", "answerOptions": [{ "text": "Especialmente si el evento o parte de él es al aire libre.", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "Para saber qué ropa llevar.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Para el aire acondicionado de la sala.", "rationale": "Respuesta incorrecta.", "isCorrect": false }] },
+            { "question": "¿Qué tipo de IVA suele aplicarse a la mayoría de servicios de eventos?", "answerOptions": [{ "text": "Siempre el 0%.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Depende del servicio (general, reducido, etc.).", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "Siempre el 4%.", "rationale": "Respuesta incorrecta.", "isCorrect": false }] },
+            { "question": "La atención al detalle evita errores como:", "answerOptions": [{ "text": "Un menú erróneo para un alérgico.", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "Que llueva ese día.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Que el tráfico esté mal.", "rationale": "Respuesta incorrecta.", "isCorrect": false }] },
+            { "question": "¿Qué es una Junta de Accionistas?", "answerOptions": [{ "text": "Un evento interno.", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "Un evento externo.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Un evento deportivo.", "rationale": "Respuesta incorrecta.", "isCorrect": false }] },
+            { "question": "¿Qué tipo de iluminación requiere un evento virtual?", "answerOptions": [{ "text": "Luz de velas.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Iluminación profesional tipo plató de TV.", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "Luz natural solamente.", "rationale": "Respuesta incorrecta.", "isCorrect": false }] },
+            { "question": "¿Qué documento legal se firma para proteger la confidencialidad si es necesaria?", "answerOptions": [{ "text": "Briefing.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "NDA (Non-Disclosure Agreement).", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "Rider.", "rationale": "Respuesta incorrecta.", "isCorrect": false }] },
+            { "question": "El éxito de un evento depende principalmente de:", "answerOptions": [{ "text": "La improvisación del momento.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "La cantidad de dinero gastado.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "La planificación estratégica previa.", "rationale": "Respuesta correcta.", "isCorrect": true }] }
+        ];
+
+        // --- LÓGICA DE SELECCIÓN ALEATORIA DE 50 PREGUNTAS ---
+        function getRandomSubset(arr, size) {
+            let shuffled = arr.slice(0), i = arr.length, temp, index;
+            while (i--) {
+                index = Math.floor((i + 1) * Math.random());
+                temp = shuffled[index];
+                shuffled[index] = shuffled[i];
+                shuffled[i] = temp;
+            }
+            return shuffled.slice(0, size);
+        }
+
+        const selectedQuestions = getRandomSubset(allQuestions, 50).map((q, idx) => {
+            return { ...q, questionNumber: idx + 1 };
+        });
+
+        const quizData = { "questions": selectedQuestions };
+
+        // --- CÓDIGO DEL TEST ---
+        const quizContainer = document.getElementById('quiz-container');
+        const reviewContainer = document.getElementById('review-container');
+        const questionCard = document.getElementById('question-card');
+        const prevButton = document.getElementById('prev-btn');
+        const nextButton = document.getElementById('next-btn');
+        const submitButton = document.getElementById('submit-btn');
+        const progressIndicator = document.getElementById('progress-indicator');
+        const resultsContainer = document.getElementById('results-container');
+        const reviewContent = document.getElementById('review-content');
+
+        let currentQuestionIndex = 0;
+        let userAnswers = [];
+
+        function startQuiz() {
+            userAnswers = new Array(quizData.questions.length).fill(null);
+            currentQuestionIndex = 0;
+            showQuestion(currentQuestionIndex);
+            
+            const reviewTitle = document.querySelector("#review-container h2");
+            if(reviewTitle) {
+                reviewTitle.textContent = "Revisión de: " + document.getElementById('top-bar').textContent;
+            }
+            document.title = document.getElementById('top-bar').textContent;
+        }
+
+        function showQuestion(index) {
+            if (!quizData.questions || quizData.questions.length === 0) {
+                questionCard.innerHTML = "<p>Error: No se han cargado preguntas.</p>";
+                return;
+            }
+            const question = quizData.questions[index];
+            questionCard.classList.add('fade-out');
+            
+            setTimeout(() => {
+                let optionsHTML = '';
+                question.answerOptions.forEach((option, optionIndex) => {
+                    const isChecked = userAnswers[index] === optionIndex ? 'checked' : '';
+                    const isSelected = userAnswers[index] === optionIndex ? 'selected' : '';
+                    optionsHTML += `<label class="${isSelected}" data-index="${optionIndex}"><input type="radio" name="question${index}" value="${optionIndex}" ${isChecked}><span>${option.text}</span></label>`;
+                });
+
+                questionCard.innerHTML = `<p class="question-text">${question.questionNumber}. ${question.question}</p><div class="options-container">${optionsHTML}</div>`;
+                
+                questionCard.querySelectorAll('.options-container label').forEach(label => {
+                    label.addEventListener('click', () => {
+                        questionCard.querySelectorAll('.options-container label').forEach(l => l.classList.remove('selected'));
+                        label.classList.add('selected');
+                        userAnswers[index] = parseInt(label.dataset.index);
+                    });
+                });
+                
+                updateControls();
+                questionCard.classList.remove('fade-out');
+            }, 300);
+        }
+        
+        function updateControls() {
+            if (!quizData.questions || quizData.questions.length === 0) return;
+            progressIndicator.textContent = `Pregunta ${currentQuestionIndex + 1} de ${quizData.questions.length}`;
+            prevButton.disabled = currentQuestionIndex === 0;
+            
+            nextButton.style.display = (currentQuestionIndex === quizData.questions.length - 1) ? 'none' : 'block';
+            submitButton.style.display = (currentQuestionIndex === quizData.questions.length - 1) ? 'block' : 'none';
+        }
+        
+        function showResultsAndReview() {
+            let score = 0;
+            userAnswers.forEach((answer, index) => {
+                if (answer !== null && quizData.questions[index].answerOptions[answer].isCorrect) {
+                    score++;
+                }
+            });
+
+            quizContainer.style.display = 'none';
+            reviewContainer.style.display = 'block';
+
+            const totalQuestions = quizData.questions.length;
+            resultsContainer.textContent = `Tu puntuación: ${score} de ${totalQuestions}`;
+            
+            const passPercentage = 0.5;
+            resultsContainer.className = 'results-container'; 
+            resultsContainer.classList.add((score / totalQuestions) >= passPercentage ? 'pass' : 'fail');
+            
+            let reviewHTML = '';
+            quizData.questions.forEach((question, index) => {
+                let optionsHTML = '';
+                const userAnswer = userAnswers[index];
+                
+                question.answerOptions.forEach((option, optionIndex) => {
+                    let labelClass = '';
+                    if (option.isCorrect) {
+                        labelClass = 'correct';
+                    } else if (userAnswer === optionIndex) {
+                        labelClass = 'incorrect';
+                    }
+
+                    optionsHTML += `<label class="${labelClass}"><input type="radio" disabled ${userAnswer === optionIndex ? 'checked' : ''}><span>${option.text}</span><div class="rationale" style="${labelClass ? 'display:block' : ''}">${option.rationale}</div></label>`;
+                });
+                
+                reviewHTML += `<div class="review-block"><p class="question-text">${question.questionNumber}. ${question.question}</p><div class="options-container">${optionsHTML}</div></div>`;
+            });
+            reviewContent.innerHTML = reviewHTML;
+            window.scrollTo(0, 0); 
+        }
+
+        prevButton.addEventListener('click', () => { if (currentQuestionIndex > 0) { currentQuestionIndex--; showQuestion(currentQuestionIndex); } });
+        nextButton.addEventListener('click', () => { if (userAnswers[currentQuestionIndex] === null) { alert('Por favor, selecciona una respuesta para continuar.'); return; } if (currentQuestionIndex < quizData.questions.length - 1) { currentQuestionIndex++; showQuestion(currentQuestionIndex); } });
+        
+        submitButton.addEventListener('click', () => {
+            const unanswered = userAnswers.filter(a => a === null).length;
+            if (unanswered > 0) {
+                if(confirm(`No has respondido ${unanswered} pregunta(s). ¿Quieres continuar y corregir igualmente?`)) {
+                    showResultsAndReview();
+                }
+            } else {
+                showResultsAndReview();
+            }
+        });
+
+        startQuiz();
+    </script>
+
+    <footer>
+        <img src="https://i.postimg.cc/43XhhsCg/ASD.png" alt="Logo Atreyu Servicios Digitales">
+        <span>&copy; Atreyu Servicios Digitales</span>
+    </footer></body></html>
